@@ -37,6 +37,11 @@ class ProductVariant extends Model
         return $this->belongsTo(BaseUnit::class);
     }
 
+    public function lots(): HasMany
+    {
+        return $this->hasMany(InventoryLot::class, 'variant_id');
+    }
+
     public function presentations(): HasMany
     {
         return $this->hasMany(SalePresentation::class);

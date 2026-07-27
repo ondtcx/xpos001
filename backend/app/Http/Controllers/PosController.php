@@ -129,13 +129,6 @@ class PosController extends Controller
         $validated = $request->validated();
         $draft = $draftBuilder->build($validated);
 
-        if ($draft['requires_full_sale']) {
-            return response()->json([
-                'ok' => false,
-                'message' => $draft['full_sale_reason'] ?? 'Este caso requiere venta completa para no romper trazabilidad.',
-            ], 422);
-        }
-
         try {
             $sale = $createSaleService->handle(
                 $draftBuilder->toCreateSalePayload($draft, $validated),

@@ -121,10 +121,16 @@ final class PosSaleDraftBuilder
         return [
             'sold_at' => now()->toDateTimeString(),
             'customer_id' => $validated['customer_id'] ?? null,
-            'items' => collect($draft['items'])->map(fn (array $item) => [
-                'sale_presentation_id' => $item['presentation_id'],
-                'quantity' => $item['quantity'],
-            ])->all(),
+            'items' => collect($draft['items'])->map(function (array $item, int $idx) use ($validated) {
+                $validatedItem = $validated['items'][$idx] ?? [];
+
+                return [
+                    'sale_presentation_id' => $item['presentation_id'],
+                    'quantity' => $item['quantity'],
+                    'manual_unit_price' => $validatedItem['manual_unit_price'] ?? null,
+                    'manual_price_reason' => $validatedItem['manual_price_reason'] ?? null,
+                ];
+            })->all(),
             'payments' => [
                 'cash' => match ($paymentMethod) {
                     'cash' => Money::centsToDollars(

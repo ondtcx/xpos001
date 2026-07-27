@@ -273,8 +273,8 @@ class PosV2CatalogTest extends TestCase
             $js,
             'New cart lines must start with cantidad 1'
         );
-        // Must guard against zero-stock
-        $this->assertStringContainsString('Number(producto.disponibles) <= 0', $js);
+        // disponibles is still pushed into the line for display badges
+        $this->assertStringContainsString('disponibles: Number(producto.disponibles)', $js);
         // Must search for existing items by id
         $this->assertStringContainsString('this.items.find((it) => it.id === producto.id)', $js);
     }
@@ -296,7 +296,7 @@ class PosV2CatalogTest extends TestCase
     }
 
     #[Test]
-    // Spec scenario #8: stock 0 disables card and shows "Agotado"
+    // Spec scenario #8: stock 0 shows "Sin stock" badge (no longer blocks adding)
     public function catalog_index_still_renders_successfully_when_a_product_has_no_stock(): void
     {
         $user = User::factory()->create();
@@ -310,10 +310,10 @@ class PosV2CatalogTest extends TestCase
         $response = $this->get(route('pos.index'));
 
         $response->assertOk();
-        // The view must show the "Agotado" chip for zero-stock products
-        $response->assertSee('Agotado');
-        // The add-to-cart button must be disabled via Alpine binding
-        $this->assertStringContainsString(':disabled="p.disponibles <= 0"', $response->getContent());
+        // The view must show the "Sin stock" chip for zero-stock products
+        $response->assertSee('Sin stock');
+        // The add-to-cart button is always enabled (stock no longer blocks)
+        $this->assertStringContainsString('@click="$store.posStore.agregar(p)"', $response->getContent());
     }
 
     private function createPresentationScenario(

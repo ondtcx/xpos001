@@ -72,6 +72,8 @@ class StorePosSaleRequest extends FormRequest
             'items' => [Rule::requiredIf($isCheckout), 'array'],
             'items.*.sale_presentation_id' => ['required', 'exists:sale_presentations,id'],
             'items.*.quantity' => ['required', 'numeric', 'gt:0'],
+            'items.*.manual_unit_price' => ['nullable', 'numeric', 'gt:0'],
+            'items.*.manual_price_reason' => ['nullable', 'string', 'max:1000'],
         ];
     }
 

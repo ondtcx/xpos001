@@ -59,6 +59,8 @@ export function registerPosStore(Alpine, initial = {}) {
     get puedeCobrar() {
       if (this.itemsCount <= 0) return false;
       if (this.metodo === 'fiado' && this.cliente && this.cliente.id === this.generalId) return false;
+      const hasInvalidPrice = this.items.some((it) => (Number(it.precio) <= 0 && !it.editando));
+      if (hasInvalidPrice) return false;
       return true;
     },
     get filteredProductos() {
@@ -80,7 +82,7 @@ export function registerPosStore(Alpine, initial = {}) {
 
     // --- Actions ---
     agregar(producto) {
-      if (!producto || Number(producto.disponibles) <= 0) return;
+      if (!producto) return;
       const existing = this.items.find((it) => it.id === producto.id);
       if (existing) {
         existing.cantidad = Number(existing.cantidad) + 1;
@@ -90,12 +92,42 @@ export function registerPosStore(Alpine, initial = {}) {
         id: producto.id,
         nombre: producto.nombre,
         precio: Number(producto.precio),
+        precio_manual: Number(producto.precio) > 0 ? null : '',
+        motivo_override: '',
+        editando: Number(producto.precio) <= 0,
         disponibles: Number(producto.disponibles),
         lote: producto.lote ?? null,
         vence: producto.vence ?? null,
         categoria: producto.categoria ?? null,
         cantidad: 1,
       });
+    },
+    editarPrecio(id) {
+      const line = this.items.find((it) => it.id === id);
+      if (!line) return;
+      if (!line.editando && line.precio_manual === null) {
+        line.precio_manual = String(line.precio);
+      }
+      line.editando = !line.editando;
+    },
+    aplicarPrecio(id) {
+      const line = this.items.find((it) => it.id === id);
+      if (!line) return;
+      const val = parseFloat(line.precio_manual);
+      if (isNaN(val) || val <= 0) return;
+      line.precio = val;
+      line.editando = false;
+    },
+    cancelarEditarPrecio(id) {
+      const line = this.items.find((it) => it.id === id);
+      if (!line) return;
+      if (line.precio_manual === '' || !line.precio_manual) {
+        if (line.precio <= 0) {
+          return;
+        }
+        line.precio_manual = null;
+      }
+      line.editando = false;
     },
     cambiarCantidad(id, qty) {
       const line = this.items.find((it) => it.id === id);
@@ -270,10 +302,17 @@ export function registerPosStore(Alpine, initial = {}) {
       const payload = {
         metodo: this.metodo,
         customer_id: this.cliente?.id ?? null,
-        items: this.items.map((it) => ({
-          sale_presentation_id: it.id,
-          quantity: it.cantidad,
-        })),
+        items: this.items.map((it) => {
+          const item = {
+            sale_presentation_id: it.id,
+            quantity: it.cantidad,
+          };
+          if (it.precio_manual !== null && it.precio_manual !== '') {
+            item.manual_unit_price = String(Number(it.precio));
+            item.manual_price_reason = it.motivo_override || 'Cambio manual desde POS';
+          }
+          return item;
+        }),
         received_amount: this.metodo === 'efectivo' ? this.recibido : null,
         allow_credit_sale: this.metodo === 'fiado' ? 1 : 0,
         confirm_credit_sale: this.metodo === 'fiado' ? 1 : 0,
