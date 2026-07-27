@@ -37,6 +37,8 @@ Route::middleware('auth')->group(function () {
     Route::resource('categories', CategoryController::class)->except(['show', 'destroy']);
     Route::resource('brands', BrandController::class)->except(['show', 'destroy']);
     Route::resource('base-units', BaseUnitController::class)->except(['show', 'destroy']);
+    Route::get('products/quick-create', [ProductController::class, 'quickCreate'])->name('products.quick-create');
+    Route::post('products/quick-create', [ProductController::class, 'quickStore'])->name('products.quick-store');
     Route::resource('products', ProductController::class)->except(['show', 'destroy']);
     Route::resource('suppliers', SupplierController::class)->except(['show', 'destroy']);
     Route::resource('purchases', PurchaseController::class)->only(['index', 'create', 'show', 'store']);
