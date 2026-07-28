@@ -41,6 +41,8 @@ export function registerPosStore(Alpine, initial = {}) {
     clienteCreateForm: { name: '', document: '', phone: '' },
     clienteCreateSaving: false,
     clienteCreateErrors: {},
+    showStockConfirm: false,
+    stockConfirmItems: [],
 
     // --- Getters (Alpine evaluates these as functions on the store) ---
     get subtotal() {
@@ -62,6 +64,12 @@ export function registerPosStore(Alpine, initial = {}) {
       const hasInvalidPrice = this.items.some((it) => (Number(it.precio) <= 0 && !it.editando));
       if (hasInvalidPrice) return false;
       return true;
+    },
+    get hasStockWarnings() {
+      return this.items.some((it) => Number(it.cantidad) > Number(it.disponibles));
+    },
+    get stockWarningItems() {
+      return this.items.filter((it) => Number(it.cantidad) > Number(it.disponibles));
     },
     get filteredProductos() {
       const q = (this.busqueda || '').trim().toLowerCase();
@@ -297,11 +305,41 @@ export function registerPosStore(Alpine, initial = {}) {
     },
     async cobrar() {
       if (!this.puedeCobrar || this.procesando) return;
+
+      // If there are stock warnings, show confirmation modal first
+      if (this.hasStockWarnings) {
+        this.stockConfirmItems = this.stockWarningItems.map((it) => ({
+          nombre: it.nombre,
+          cantidad: it.cantidad,
+          disponibles: it.disponibles,
+        }));
+        this.showStockConfirm = true;
+        return;
+      }
+
+      await this.#enviarVenta();
+    },
+
+    cancelarStockConfirm() {
+      this.showStockConfirm = false;
+      this.stockConfirmItems = [];
+    },
+
+    async confirmarStockYEnviar() {
+      this.showStockConfirm = false;
+      this.stockConfirmItems = [];
+      await this.#enviarVenta(true);
+    },
+
+    async #enviarVenta(confirmStock = false) {
+      if (this.procesando) return;
       this.procesando = true;
 
       const payload = {
         metodo: this.metodo,
         customer_id: this.cliente?.id ?? null,
+        confirm_stock_warnings: confirmStock ? 1 : 0,
+        confirm_cost_warnings: confirmStock ? 1 : 0,
         items: this.items.map((it) => {
           const item = {
             sale_presentation_id: it.id,

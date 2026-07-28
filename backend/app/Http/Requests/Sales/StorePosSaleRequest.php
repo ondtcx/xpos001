@@ -66,6 +66,8 @@ class StorePosSaleRequest extends FormRequest
             'received_amount' => ['nullable', 'numeric', 'min:0'],
             'allow_credit_sale' => ['boolean'],
             'confirm_credit_sale' => ['boolean'],
+            'confirm_stock_warnings' => ['nullable', 'boolean'],
+            'confirm_cost_warnings' => ['nullable', 'boolean'],
             'mixed_payments' => ['array'],
             'mixed_payments.cash' => ['nullable', 'numeric', 'min:0'],
             'mixed_payments.transfer' => ['nullable', 'numeric', 'min:0'],
