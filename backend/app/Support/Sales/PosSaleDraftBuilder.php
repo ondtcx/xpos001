@@ -121,6 +121,8 @@ final class PosSaleDraftBuilder
         return [
             'sold_at' => now()->toDateTimeString(),
             'customer_id' => $validated['customer_id'] ?? null,
+            'confirm_stock_warnings' => $validated['confirm_stock_warnings'] ?? false,
+            'confirm_cost_warnings' => $validated['confirm_cost_warnings'] ?? false,
             'items' => collect($draft['items'])->map(function (array $item, int $idx) use ($validated) {
                 $validatedItem = $validated['items'][$idx] ?? [];
 
