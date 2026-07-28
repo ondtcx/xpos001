@@ -317,7 +317,7 @@ export function registerPosStore(Alpine, initial = {}) {
         return;
       }
 
-      await this.#enviarVenta();
+      await this._enviarVenta();
     },
 
     cancelarStockConfirm() {
@@ -328,10 +328,10 @@ export function registerPosStore(Alpine, initial = {}) {
     async confirmarStockYEnviar() {
       this.showStockConfirm = false;
       this.stockConfirmItems = [];
-      await this.#enviarVenta(true);
+      await this._enviarVenta(true);
     },
 
-    async #enviarVenta(confirmStock = false) {
+    async _enviarVenta(confirmStock = false) {
       if (this.procesando) return;
       this.procesando = true;
 
