@@ -83,15 +83,9 @@
                     </div>
 
                     {{-- Category --}}
-                    <div>
-                        <label for="category_id" class="block text-sm font-medium text-gray-700">Categoría</label>
-                        <select id="category_id" name="category_id"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
-                            <option value="">Sin categoría</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected((string) old('category_id', $product->category_id) === (string) $category->id)>{{ $category->name }}</option>
-                            @endforeach
-                        </select>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                        <x-category-selector :categories="$categories" :selected="old('category_id', $product->category_id ?? '')" />
                     </div>
 
                     {{-- Brand --}}

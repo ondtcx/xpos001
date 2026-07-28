@@ -35,7 +35,7 @@ class ProductController extends Controller
                 'status' => 'active',
                 'internal_code' => $this->generateInternalCode(),
             ]),
-            'categories' => Category::query()->where('is_active', true)->orderBy('name')->get(),
+            'categories' => Category::query()->where('is_active', true)->withCount('products')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('name')->get(),
             'duplicates' => [],
         ]);
@@ -67,7 +67,7 @@ class ProductController extends Controller
     {
         return view('catalog.products.form', [
             'product' => $product,
-            'categories' => Category::query()->where('is_active', true)->orderBy('name')->get(),
+            'categories' => Category::query()->where('is_active', true)->withCount('products')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('name')->get(),
             'duplicates' => $this->findDuplicates($product->name, $product->id),
         ]);
@@ -98,7 +98,7 @@ class ProductController extends Controller
                 'status' => 'active',
                 'internal_code' => $this->generateInternalCode(),
             ]),
-            'categories' => Category::query()->where('is_active', true)->orderBy('name')->get(),
+            'categories' => Category::query()->where('is_active', true)->withCount('products')->orderBy('name')->get(),
             'brands' => Brand::query()->where('is_active', true)->orderBy('name')->get(),
             'baseUnits' => BaseUnit::query()->orderBy('name')->get(),
         ]);
