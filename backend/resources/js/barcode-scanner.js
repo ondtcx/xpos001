@@ -68,7 +68,15 @@ export function barcodeScanner(options = {}) {
 
     async _initCamera() {
       try {
-        html5QrCode = new Html5Qrcode(SCANNER_ID);
+        // formatsToSupport goes in the constructor config in v2 API
+        html5QrCode = new Html5Qrcode(SCANNER_ID, {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+          ],
+        });
 
         // Check if the scannerView ref exists before starting
         if (!this.$refs.scannerView) {
@@ -76,16 +84,11 @@ export function barcodeScanner(options = {}) {
           return;
         }
 
+        // Use ideal facingMode so desktop with only front camera falls back
+        // instead of throwing OverconstrainedError.
         await html5QrCode.start(
-          { facingMode: 'environment' },
-          {
-            formatsToSupport: [
-              Html5QrcodeSupportedFormats.EAN_13,
-              Html5QrcodeSupportedFormats.UPC_A,
-              Html5QrcodeSupportedFormats.CODE_128,
-              Html5QrcodeSupportedFormats.CODE_39,
-            ],
-          },
+          { facingMode: { ideal: 'environment' } },
+          { fps: 10 },
           (decodedText) => {
             // On successful decode
             this.handleScan(decodedText);
@@ -100,20 +103,23 @@ export function barcodeScanner(options = {}) {
       } catch (err) {
         this.scanning = false;
 
+        // html5-qrcode v2 converts errors to strings:
+        // "Error getting userMedia, error = OverconstrainedError: ..."
+        const raw = (typeof err === 'string') ? err : '';
         const errName = err?.name || '';
-        const errMsg = err?.message || '';
+        const errMsg = err?.message || raw;
 
-        if (errName === 'NotAllowedError') {
+        if (errName === 'NotAllowedError' || raw.includes('NotAllowedError')) {
           this.error = 'Permiso de cámara denegado. Habilita el acceso a la cámara en la configuración de tu navegador e intenta de nuevo.';
-        } else if (errName === 'NotFoundError') {
+        } else if (errName === 'NotFoundError' || raw.includes('NotFoundError')) {
           this.error = 'No se encontró ninguna cámara en este dispositivo.';
-        } else if (errName === 'NotReadableError') {
+        } else if (errName === 'NotReadableError' || raw.includes('NotReadableError')) {
           this.error = 'La cámara está siendo usada por otra aplicación (videollamada, cámara web, etc.). Cerrá esa aplicación e intentá de nuevo.';
-        } else if (errName === 'OverconstrainedError') {
-          this.error = 'La cámara no soporta la resolución solicitada.';
-        } else if (errName === 'AbortError') {
+        } else if (errName === 'OverconstrainedError' || raw.includes('OverconstrainedError')) {
+          this.error = 'No se pudo acceder a la cámara con la configuración solicitada. Probá de nuevo o ingresá el código manualmente.';
+        } else if (errName === 'AbortError' || raw.includes('AbortError')) {
           this.error = 'No se pudo acceder a la cámara por un error inesperado.';
-        } else if (errName === 'SecurityError') {
+        } else if (errName === 'SecurityError' || raw.includes('SecurityError')) {
           this.error = 'El acceso a la cámara fue bloqueado por políticas de seguridad. Probá usando HTTPS.';
         } else if (errName === 'TypeError' || !errName) {
           this.error = 'No se pudo acceder a la cámara. Verificá que haya una cámara conectada y que el navegador tenga permisos.';
