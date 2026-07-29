@@ -1,0 +1,128 @@
+// barcode-scanner.js
+// Alpine.js component wrapping html5-qrcode for camera-based barcode scanning.
+// Uses the low-level Html5Qrcode API for full lifecycle control.
+// See: https://www.npmjs.com/package/html5-qrcode
+
+import { Html5Qrcode } from 'html5-qrcode';
+
+const SCAN_TIMEOUT_MS = 10_000;
+const SCANNER_ID = 'barcode-scanner-reader';
+
+export function barcodeScanner(options = {}) {
+  let html5QrCode = null;
+  let timeoutTimer = null;
+
+  return {
+    // --- Reactive state ---
+    open: false,
+    scanning: false,
+    error: null,
+    timeoutHint: false,
+
+    // --- Actions ---
+
+    startScanner() {
+      this.open = true;
+      this.error = null;
+      this.timeoutHint = false;
+
+      // Wait for DOM to render the viewfinder container
+      this.$nextTick(() => this._initCamera());
+    },
+
+    stopScanner() {
+      this._cleanup();
+      this.open = false;
+      this.scanning = false;
+      this.error = null;
+      this.timeoutHint = false;
+    },
+
+    handleScan(text) {
+      this._stopCamera();
+      this.open = false;
+      this.scanning = false;
+      this.timeoutHint = false;
+      if (typeof options.onScan === 'function') {
+        options.onScan(text);
+      }
+    },
+
+    // --- Internal helpers ---
+
+    async _initCamera() {
+      try {
+        html5QrCode = new Html5Qrcode(SCANNER_ID);
+
+        // Check if the scannerView ref exists before starting
+        if (!this.$refs.scannerView) {
+          this.error = 'No se pudo iniciar la cámara: no se encontró el visor.';
+          return;
+        }
+
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          {
+            formatsToSupport: [
+              Html5Qrcode.getSupportedFormats().EAN_13,
+              Html5Qrcode.getSupportedFormats().UPC_A,
+              Html5Qrcode.getSupportedFormats().CODE_128,
+              Html5Qrcode.getSupportedFormats().CODE_39,
+            ],
+          },
+          (decodedText) => {
+            // On successful decode
+            this.handleScan(decodedText);
+          },
+          () => {
+            // On decode failure (noop — we scan continuously)
+          }
+        );
+
+        this.scanning = true;
+        this._startTimeoutTimer();
+      } catch (err) {
+        this.scanning = false;
+
+        if (err.name === 'NotAllowedError') {
+          this.error = 'Permiso de cámara denegado. Habilita el acceso a la cámara en la configuración de tu navegador e intenta de nuevo.';
+        } else if (err.name === 'NotFoundError') {
+          this.error = 'No se encontró ninguna cámara en este dispositivo.';
+        } else {
+          this.error = 'Error al acceder a la cámara: ' + (err.message || 'desconocido');
+        }
+      }
+    },
+
+    _stopCamera() {
+      this._clearTimeoutTimer();
+      if (html5QrCode) {
+        try {
+          html5QrCode.stop();
+        } catch (_) {
+          // Already stopped — ignore
+        }
+        html5QrCode = null;
+      }
+    },
+
+    _cleanup() {
+      this._stopCamera();
+      this._clearTimeoutTimer();
+    },
+
+    _startTimeoutTimer() {
+      this._clearTimeoutTimer();
+      timeoutTimer = setTimeout(() => {
+        this.timeoutHint = true;
+      }, SCAN_TIMEOUT_MS);
+    },
+
+    _clearTimeoutTimer() {
+      if (timeoutTimer) {
+        clearTimeout(timeoutTimer);
+        timeoutTimer = null;
+      }
+    },
+  };
+}
