@@ -13,13 +13,6 @@ export function barcodeScanner(options = {}) {
   let timeoutTimer = null;
 
   return {
-    // --- Reactive state ---
-    open: false,
-    scanning: false,
-    error: null,
-    timeoutHint: false,
-    cameraAvailable: null, // null=unknown, true=available, false=no camera
-
     // --- Lifecycle ---
 
     init() {
@@ -35,18 +28,29 @@ export function barcodeScanner(options = {}) {
       }
     },
 
+    // --- Reactive state ---
+    open: false,
+    scanning: false,
+    error: null,
+    timeoutHint: false,
+    cameraAvailable: null, // null=unknown, true=available, false=no camera
+    _starting: false,      // guard against duplicate startScanner calls
+
     // --- Actions ---
 
     startScanner() {
+      if (this._starting) return;
+      this._starting = true;
       this.open = true;
+      this.scanning = false;
       this.error = null;
       this.timeoutHint = false;
 
-      // Wait for DOM to render the viewfinder container
       this.$nextTick(() => this._initCamera());
     },
 
     stopScanner() {
+      this._starting = false;
       this._cleanup();
       this.open = false;
       this.scanning = false;
@@ -55,6 +59,7 @@ export function barcodeScanner(options = {}) {
     },
 
     handleScan(text) {
+      this._starting = false;
       this._stopCamera();
       this.open = false;
       this.scanning = false;
@@ -80,6 +85,7 @@ export function barcodeScanner(options = {}) {
 
         // Check if the scannerView ref exists before starting
         if (!this.$refs.scannerView) {
+          this._starting = false;
           this.error = 'No se pudo iniciar la cámara: no se encontró el visor.';
           return;
         }
@@ -107,7 +113,9 @@ export function barcodeScanner(options = {}) {
 
         this.scanning = true;
         this._startTimeoutTimer();
+        this._starting = false;
       } catch (err) {
+        this._starting = false;
         this.scanning = false;
 
         // html5-qrcode v2 converts errors to strings:

@@ -52,53 +52,47 @@
                 </button>
             </div>
 
-            {{-- Permission request (before camera starts) --}}
-            <div
-                x-show="!scanning && !error"
-                class="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 py-12"
-            >
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mb-4 size-12 text-gray-400">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
-                </svg>
-                <p class="text-sm text-gray-500">Presiona "Iniciar" para permitir el acceso a la cámara.</p>
-                <button
-                    type="button"
-                    x-on:click="startScanner"
-                    class="mt-4 inline-flex items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
-                >
-                    Iniciar cámara
-                </button>
-            </div>
-
-            {{-- Camera viewfinder (visible while scanning) --}}
-            <div x-show="scanning" x-cloak class="rounded-lg overflow-hidden">
+            {{-- Viewfinder: always visible so Html5Qrcode can measure it --}}
+            <div class="relative rounded-lg overflow-hidden">
                 <div id="barcode-scanner-reader" x-ref="scannerView" class="min-h-[240px] w-full bg-black"></div>
 
-                {{-- Timeout hint --}}
+                {{-- Permission request overlay (before camera starts) --}}
+                <div
+                    x-show="!scanning && !error"
+                    x-cloak
+                    class="absolute inset-0 z-10 flex flex-col items-center justify-center border-2 border-dashed border-gray-300 bg-gray-50"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="mb-4 size-12 text-gray-400">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z" />
+                    </svg>
+                    <p class="text-sm text-gray-500">Permití el acceso a la cámara cuando el navegador lo solicite.</p>
+                </div>
+
+                {{-- Error overlay --}}
+                <div
+                    x-show="error"
+                    x-cloak
+                    class="absolute inset-0 z-10 flex flex-col items-center justify-center border border-red-200 bg-red-50 p-4"
+                >
+                    <p class="text-sm font-medium text-red-800" x-text="error"></p>
+                    <p class="mt-1 text-xs text-red-600">Podés ingresar el código manualmente.</p>
+                    <button
+                        type="button"
+                        x-on:click="stopScanner"
+                        class="mt-3 inline-flex items-center rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-red-700 shadow-sm ring-1 ring-red-300 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                    >
+                        Cerrar
+                    </button>
+                </div>
+
+                {{-- Timeout hint overlay --}}
                 <div
                     x-show="timeoutHint"
                     x-cloak
-                    class="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-800"
+                    class="absolute bottom-0 left-0 right-0 z-10 rounded-md bg-amber-50 p-3 text-sm text-amber-800"
                 >
-                    <p>No se detectó ningún código. Asegúrate de que el código de barras esté bien iluminado y centrado en el recuadro.</p>
+                    <p>No se detectó ningún código. Asegurate de que el código de barras esté bien iluminado y centrado en el recuadro.</p>
                 </div>
-            </div>
-
-            {{-- Error message --}}
-            <div
-                x-show="error"
-                x-cloak
-                class="rounded-lg border border-red-200 bg-red-50 p-4 text-center"
-            >
-                <p class="text-sm font-medium text-red-800" x-text="error"></p>
-                <p class="mt-1 text-xs text-red-600">Puedes ingresar el código manualmente.</p>
-                <button
-                    type="button"
-                    x-on:click="stopScanner"
-                    class="mt-3 inline-flex items-center rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-red-700 shadow-sm ring-1 ring-red-300 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                >
-                    Cerrar
-                </button>
             </div>
         </div>
     </div>
