@@ -100,12 +100,25 @@ export function barcodeScanner(options = {}) {
       } catch (err) {
         this.scanning = false;
 
-        if (err.name === 'NotAllowedError') {
+        const errName = err?.name || '';
+        const errMsg = err?.message || '';
+
+        if (errName === 'NotAllowedError') {
           this.error = 'Permiso de cámara denegado. Habilita el acceso a la cámara en la configuración de tu navegador e intenta de nuevo.';
-        } else if (err.name === 'NotFoundError') {
+        } else if (errName === 'NotFoundError') {
           this.error = 'No se encontró ninguna cámara en este dispositivo.';
+        } else if (errName === 'NotReadableError') {
+          this.error = 'La cámara está siendo usada por otra aplicación (videollamada, cámara web, etc.). Cerrá esa aplicación e intentá de nuevo.';
+        } else if (errName === 'OverconstrainedError') {
+          this.error = 'La cámara no soporta la resolución solicitada.';
+        } else if (errName === 'AbortError') {
+          this.error = 'No se pudo acceder a la cámara por un error inesperado.';
+        } else if (errName === 'SecurityError') {
+          this.error = 'El acceso a la cámara fue bloqueado por políticas de seguridad. Probá usando HTTPS.';
+        } else if (errName === 'TypeError' || !errName) {
+          this.error = 'No se pudo acceder a la cámara. Verificá que haya una cámara conectada y que el navegador tenga permisos.';
         } else {
-          this.error = 'Error al acceder a la cámara: ' + (err.message || 'desconocido');
+          this.error = 'Error al acceder a la cámara (' + errName + ')' + (errMsg ? ': ' + errMsg : '');
         }
       }
     },
