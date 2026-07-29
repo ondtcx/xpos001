@@ -84,11 +84,18 @@ export function barcodeScanner(options = {}) {
           return;
         }
 
-        // Use ideal facingMode so desktop with only front camera falls back
-        // instead of throwing OverconstrainedError.
+        // videoConstraints bypasses the library's restrictive
+        // createVideoConstraints() which rejects { ideal: ... }.
+        // Using ideal facingMode so desktops with only front camera
+        // fall back instead of throwing OverconstrainedError.
         await html5QrCode.start(
-          { facingMode: { ideal: 'environment' } },
-          { fps: 10 },
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            videoConstraints: {
+              facingMode: { ideal: 'environment' },
+            },
+          },
           (decodedText) => {
             // On successful decode
             this.handleScan(decodedText);
