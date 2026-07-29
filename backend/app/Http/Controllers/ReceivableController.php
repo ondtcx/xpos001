@@ -64,7 +64,7 @@ class ReceivableController extends Controller
 
     public function show(Receivable $receivable): View
     {
-        $receivable->load(['customer', 'sale.creator', 'payments.creator']);
+        $receivable->load(['customer', 'sale.creator', 'sale.items', 'sale.payments', 'payments.creator']);
 
         $paidAmount = (int) $receivable->payments->where('is_reversed', false)->sum('amount');
         $daysOpen = (int) Carbon::parse($receivable->opened_at)->startOfDay()->diffInDays(now()->startOfDay());
@@ -82,6 +82,10 @@ class ReceivableController extends Controller
             default => 'Deuda antigua',
         };
 
+        $sale = $receivable->sale;
+        $saleTotalAmount = $sale?->total_amount;
+        $salePayments = $sale?->payments->where('is_reversed', false)->values();
+
         return view('receivables.show', [
             'receivable' => $receivable,
             'currentCashSession' => CashSession::query()->where('status', 'open')->latest('opened_at')->first(),
@@ -92,6 +96,8 @@ class ReceivableController extends Controller
                 'last_payment_at' => $lastPaymentAt,
                 'aging_label' => $agingLabel,
             ],
+            'saleTotalAmount' => $saleTotalAmount,
+            'salePayments' => $salePayments,
         ]);
     }
 
@@ -109,15 +115,9 @@ class ReceivableController extends Controller
             abort_if($amount > $receivable->pending_amount, 422, 'El abono no puede exceder el saldo pendiente.');
             $currentCashSession = CashSession::query()->where('status', 'open')->latest('opened_at')->first();
 
-            if ($currentCashSession === null) {
-                throw ValidationException::withMessages([
-                    'amount' => 'Debes abrir una caja antes de registrar abonos.',
-                ]);
-            }
-
             $payment = ReceivablePayment::query()->create([
                 'receivable_id' => $receivable->id,
-                'cash_session_id' => $currentCashSession->id,
+                'cash_session_id' => $currentCashSession?->id,
                 'amount' => $amount,
                 'payment_method' => $validated['payment_method'],
                 'paid_at' => $validated['paid_at'],
@@ -147,6 +147,10 @@ class ReceivableController extends Controller
             }
         });
 
-        return redirect()->route('receivables.show', $receivable)->with('status', 'Abono registrado correctamente.');
+        $message = $currentCashSession === null
+            ? 'Abono registrado sin vincular a caja (no hay sesión de caja abierta).'
+            : 'Abono registrado correctamente.';
+
+        return redirect()->route('receivables.show', $receivable)->with('status', $message);
     }
 }

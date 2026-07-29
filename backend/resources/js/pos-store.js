@@ -58,6 +58,11 @@ export function registerPosStore(Alpine, initial = {}) {
       const recibidoNum = parseFloat(this.recibido || 0);
       return Math.max(0, recibidoNum - this.total);
     },
+    get creditoPendiente() {
+      if (this.metodo !== 'fiado' || this.total <= 0) return 0;
+      const pagado = parseFloat(this.recibido || 0);
+      return Math.max(0, this.total - pagado);
+    },
     get puedeCobrar() {
       if (this.itemsCount <= 0) return false;
       if (this.metodo === 'fiado' && this.cliente && this.cliente.id === this.generalId) return false;
@@ -351,7 +356,7 @@ export function registerPosStore(Alpine, initial = {}) {
           }
           return item;
         }),
-        received_amount: this.metodo === 'efectivo' ? this.recibido : null,
+        received_amount: this.metodo !== 'transfer' ? this.recibido : null,
         allow_credit_sale: this.metodo === 'fiado' ? 1 : 0,
         confirm_credit_sale: this.metodo === 'fiado' ? 1 : 0,
         payment_method: this.metodo === 'transfer' ? 'transfer' : 'cash',
@@ -382,18 +387,48 @@ export function registerPosStore(Alpine, initial = {}) {
           return;
         }
 
+        // Try to parse error response
         let errorMessage = 'No se pudo cobrar la venta.';
+        let isStockError = false;
+        let isCostError = false;
         try {
           const data = await response.json();
           if (data?.errors) {
             const firstKey = Object.keys(data.errors)[0];
             errorMessage = data.errors[firstKey]?.[0] ?? errorMessage;
+            // Detect stock/cost warning errors from backend
+            if (errorMessage.includes('stock insuficiente')) {
+              isStockError = true;
+            }
+            if (errorMessage.includes('costo pendiente')) {
+              isCostError = true;
+            }
           } else if (data?.message) {
             errorMessage = data.message;
           }
         } catch (_) {
           // body wasn't JSON
         }
+
+        // Stock warning: show the confirmation modal for the user to decide
+        if (isStockError && !confirmStock) {
+          this.stockConfirmItems = this.items.map((it) => ({
+            nombre: it.nombre,
+            cantidad: it.cantidad,
+            disponibles: it.disponibles,
+          }));
+          this.showStockConfirm = true;
+          this.procesando = false;
+          return;
+        }
+
+        // Cost warning: auto-acknowledge and retry (user can't fix missing cost data at checkout)
+        if (isCostError && !confirmStock) {
+          this.procesando = false;
+          await this._enviarVenta(true);
+          return;
+        }
+
         this.aviso = { tipo: 'error', mensaje: errorMessage };
       } catch (e) {
         this.aviso = { tipo: 'error', mensaje: 'Error de red al cobrar la venta.' };
