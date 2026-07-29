@@ -129,7 +129,7 @@ export function barcodeScanner(options = {}) {
         } else if (errName === 'SecurityError' || raw.includes('SecurityError')) {
           this.error = 'El acceso a la cámara fue bloqueado por políticas de seguridad. Probá usando HTTPS.';
         } else if (errName === 'TypeError' || !errName) {
-          this.error = 'No se pudo acceder a la cámara. Error: [' + (typeof err) + '] ' + (raw || (err?.toString ? err.toString().slice(0, 200) : '?')) + '';
+          this.error = 'No se pudo acceder a la cámara. Verificá que haya una cámara conectada y que el navegador tenga permisos.';
         } else {
           this.error = 'Error al acceder a la cámara (' + errName + ')' + (errMsg ? ': ' + errMsg : '');
         }

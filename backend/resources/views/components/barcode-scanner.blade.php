@@ -72,7 +72,7 @@
 
             {{-- Camera viewfinder (visible while scanning) --}}
             <div x-show="scanning" x-cloak class="rounded-lg overflow-hidden">
-                <div x-ref="scannerView" class="min-h-[240px] w-full bg-black"></div>
+                <div id="barcode-scanner-reader" x-ref="scannerView" class="min-h-[240px] w-full bg-black"></div>
 
                 {{-- Timeout hint --}}
                 <div
