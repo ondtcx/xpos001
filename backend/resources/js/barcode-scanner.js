@@ -18,6 +18,22 @@ export function barcodeScanner(options = {}) {
     scanning: false,
     error: null,
     timeoutHint: false,
+    cameraAvailable: null, // null=unknown, true=available, false=no camera
+
+    // --- Lifecycle ---
+
+    init() {
+      // Probe camera availability without prompting for permission.
+      // enumerateDevices() lists all media devices without triggering a permission dialog
+      // on most browsers — it returns device types but not labels until granted.
+      if (navigator.mediaDevices?.enumerateDevices) {
+        navigator.mediaDevices.enumerateDevices().then((devices) => {
+          this.cameraAvailable = devices.some((d) => d.kind === 'videoinput');
+        }).catch(() => {
+          // Can't probe — leave as null (unknown)
+        });
+      }
+    },
 
     // --- Actions ---
 

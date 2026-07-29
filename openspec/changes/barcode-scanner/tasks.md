@@ -35,21 +35,21 @@ Chain strategy: feature-branch-chain
 
 ## Phase 2: POS Integration (PR 2)
 
-- [ ] 2.1 Add scanner trigger button next to search input in `pos/index.blade.php`; include `<x-barcode-scanner>` with `onScan` callback that sets `$store.posStore.busqueda`, filters products, calls `agregar` on exact match
-- [ ] 2.2 Write PHPUnit Feature test: scan of exact barcode match auto-adds product to cart (qty 1)
-- [ ] 2.3 Write PHPUnit Feature test: repeat scan of same barcode increments cart quantity by 1
-- [ ] 2.4 Write PHPUnit Feature test: scan of non-existent barcode shows "Product not found" feedback, nothing added
-- [ ] 2.5 Write PHPUnit Feature test: scan with multiple barcode matches shows filtered product list for manual selection
+- [x] 2.1 Add scanner trigger button next to search input in `pos/index.blade.php`; include `<x-barcode-scanner>` with `onScan` callback that sets `$store.posStore.busqueda`, filters products, calls `agregar` on exact match
+- [x] 2.2 Write PHPUnit Feature test: scan of exact barcode match auto-adds product to cart (qty 1)
+- [x] 2.3 Write PHPUnit Feature test: repeat scan of same barcode increments cart quantity by 1
+- [x] 2.4 Write PHPUnit Feature test: scan of non-existent barcode shows "Product not found" feedback, nothing added
+- [x] 2.5 Write PHPUnit Feature test: scan with multiple barcode matches shows filtered product list for manual selection
 
 ## Phase 3: Form Integration (PR 3)
 
-- [ ] 3.1 Add scanner trigger button next to `#barcode` input in `catalog/variants/form.blade.php`; include `<x-barcode-scanner>` with `onScan` callback that populates the input value
-- [ ] 3.2 Write PHPUnit Feature test: scan button renders on variant form page
-- [ ] 3.3 Write PHPUnit Feature test: scanned barcode populates the barcode input field on the variant form
-- [ ] 3.4 Write PHPUnit Feature test: modal dismissed without scan leaves barcode input unchanged
+- [x] 3.1 Add scanner trigger button next to `#barcode` input in `catalog/variants/form.blade.php`; include `<x-barcode-scanner>` with `onScan` callback that populates the input value
+- [x] 3.2 Write PHPUnit Feature test: scan button renders on variant form page
+- [x] 3.3 Write PHPUnit Feature test: scanned barcode populates the barcode input field on the variant form
+- [x] 3.4 Write PHPUnit Feature test: modal dismissed without scan leaves barcode input unchanged
 
 ## Phase 4: Cleanup & Verify
 
-- [ ] 4.1 Run `cd backend && composer test` — all existing + new tests pass
-- [ ] 4.2 Run `npm run build` — no Vite errors from new JS imports
-- [ ] 4.3 Remove any `console.log` debug statements from `barcode-scanner.js`
+- [x] 4.1 Run `cd backend && composer test` — all existing + new tests pass
+- [x] 4.2 Run `npm run build` — no Vite errors from new JS imports
+- [x] 4.3 Remove any `console.log` debug statements from `barcode-scanner.js`
