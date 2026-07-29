@@ -3,7 +3,7 @@
 // Uses the low-level Html5Qrcode API for full lifecycle control.
 // See: https://www.npmjs.com/package/html5-qrcode
 
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
 const SCAN_TIMEOUT_MS = 10_000;
 const SCANNER_ID = 'barcode-scanner-reader';
@@ -80,10 +80,10 @@ export function barcodeScanner(options = {}) {
           { facingMode: 'environment' },
           {
             formatsToSupport: [
-              Html5Qrcode.getSupportedFormats().EAN_13,
-              Html5Qrcode.getSupportedFormats().UPC_A,
-              Html5Qrcode.getSupportedFormats().CODE_128,
-              Html5Qrcode.getSupportedFormats().CODE_39,
+              Html5QrcodeSupportedFormats.EAN_13,
+              Html5QrcodeSupportedFormats.UPC_A,
+              Html5QrcodeSupportedFormats.CODE_128,
+              Html5QrcodeSupportedFormats.CODE_39,
             ],
           },
           (decodedText) => {
