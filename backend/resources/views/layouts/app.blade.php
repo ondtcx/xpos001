@@ -37,6 +37,19 @@
             <main @class(['md:pl-64' => $showSidebar])>
                 {{ $slot }}
             </main>
+
+            @if ($showSidebar)
+                <!-- Floating Action Button: quick access to POS -->
+                <a href="{{ route('pos.index') }}"
+                   class="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-3 text-sm font-semibold text-gray-900 shadow-lg transition hover:bg-emerald-400 hover:shadow-xl active:scale-95"
+                   title="Ir al punto de venta">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2 8h13"/>
+                        <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                    </svg>
+                    <span class="hidden sm:inline">POS</span>
+                </a>
+            @endif
         </div>
     </body>
 </html>
