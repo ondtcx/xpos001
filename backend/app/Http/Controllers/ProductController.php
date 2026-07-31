@@ -18,13 +18,25 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $products = Product::query()
+            ->with(['category', 'brand', 'variants'])
+            ->when($request->q, fn ($query, $term) => $query->search($term))
+            ->when($request->category_id, fn ($query, $categoryId) => $query->where('category_id', $categoryId))
+            ->when($request->status, fn ($query, $status) => $query->where('status', $status))
+            ->orderBy('name')
+            ->paginate(100)
+            ->withQueryString();
+
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
         return view('catalog.products.index', [
-            'products' => Product::query()
-                ->with(['category', 'brand', 'variants'])
-                ->orderBy('name')
-                ->get(),
+            'products' => $products,
+            'categories' => $categories,
         ]);
     }
 
