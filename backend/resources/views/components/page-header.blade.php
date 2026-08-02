@@ -1,6 +1,6 @@
 @props(['title', 'description' => null])
 
-<div {{ $attributes->merge(['class' => 'flex items-center justify-between gap-3']) }}>
+<div {{ $attributes->merge(['class' => 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between']) }}>
     <div>
         <h2 class="text-2xl font-semibold tracking-tight text-balance text-gray-900">
             {{ $title }}
@@ -10,6 +10,6 @@
         @endif
     </div>
     @isset($action)
-        <div>{{ $action }}</div>
+        <div class="flex flex-wrap gap-2">{{ $action }}</div>
     @endisset
 </div>
