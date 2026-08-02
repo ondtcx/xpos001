@@ -130,7 +130,7 @@ class PosV2ScannerTest extends TestCase
     }
 
     #[Test]
-    public function pos_view_scanner_onScan_sets_busqueda_and_calls_agregar(): void
+    public function pos_view_scanner_on_scan_sets_busqueda_and_calls_agregar(): void
     {
         $content = $this->renderPosView();
 
@@ -237,7 +237,7 @@ class PosV2ScannerTest extends TestCase
     // --- Task 2.5: Multiple barcode matches shows filtered product list ---
 
     #[Test]
-    public function pos_view_uses_filteredProductos_for_display(): void
+    public function pos_view_uses_filtered_productos_for_display(): void
     {
         $content = $this->renderPosView();
 
@@ -259,6 +259,42 @@ class PosV2ScannerTest extends TestCase
             'haystack.includes(q)',
             $js,
             'filteredProductos must check haystack.includes(q)'
+        );
+    }
+
+    // --- Continuous + sound wiring (design D1/D2/D4, task 3.3) ---
+
+    #[Test]
+    public function pos_view_renders_scanner_with_continuous_and_sound(): void
+    {
+        $content = $this->renderPosView();
+
+        // POS opts into keep-alive scanning: camera stays open after each add
+        $this->assertStringContainsString(
+            'continuous: true',
+            $content,
+            'POS scanner must render continuous: true in the Alpine data payload'
+        );
+
+        // POS opts into the success beep
+        $this->assertStringContainsString(
+            'sound: true',
+            $content,
+            'POS scanner must render sound: true in the Alpine data payload'
+        );
+    }
+
+    #[Test]
+    public function pos_view_on_scan_returns_true_on_exact_match(): void
+    {
+        $content = $this->renderPosView();
+
+        // Success contract: onScan MUST return truthy when the product is
+        // auto-added so the component can beep/flash (design D1)
+        $this->assertStringContainsString(
+            'agregar(m[0]); return true',
+            $content,
+            'POS exact-match branch must agregar and return true'
         );
     }
 }

@@ -6,11 +6,8 @@ use App\Models\BaseUnit;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\InventoryLot;
 use App\Models\Product;
 use App\Models\ProductVariant;
-use App\Models\SalePresentation;
-use App\Models\SalePrice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
@@ -133,7 +130,7 @@ class VariantFormScannerTest extends TestCase
     // --- Task 3.3: scanned barcode populates the barcode input field ---
 
     #[Test]
-    public function variant_form_onScan_populates_barcode_input(): void
+    public function variant_form_on_scan_populates_barcode_input(): void
     {
         $product = $this->createProductWithVariant();
         $content = $this->renderCreateForm($product);
@@ -217,6 +214,45 @@ class VariantFormScannerTest extends TestCase
             'x-on:click.self="stopScanner"',
             $content,
             'Scanner modal overlay must close on click outside'
+        );
+    }
+
+    // --- Sound wiring + regression guard (design D1/D4, task 3.4) ---
+
+    #[Test]
+    public function variant_form_renders_scanner_with_sound_but_not_continuous(): void
+    {
+        $product = $this->createProductWithVariant();
+        $content = $this->renderCreateForm($product);
+
+        // The form opts into the success beep
+        $this->assertStringContainsString(
+            'sound: true',
+            $content,
+            'Variant form scanner must render sound: true in the Alpine data payload'
+        );
+
+        // Regression guard: the form must NOT opt into continuous mode —
+        // close-after-scan stays its default behavior (spec: default false)
+        $this->assertStringNotContainsString(
+            'continuous: true',
+            $content,
+            'Variant form scanner must NOT render continuous: true'
+        );
+    }
+
+    #[Test]
+    public function variant_form_on_scan_returns_true_after_fill(): void
+    {
+        $product = $this->createProductWithVariant();
+        $content = $this->renderCreateForm($product);
+
+        // Success contract: onScan MUST return truthy after filling the
+        // barcode input so the component can beep (design D1)
+        $this->assertStringContainsString(
+            'return true',
+            $content,
+            'Variant form onScan must return true after filling the barcode input'
         );
     }
 }

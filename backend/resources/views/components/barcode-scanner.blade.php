@@ -1,7 +1,9 @@
-@props(['onScan' => 'null'])
+@props(['onScan' => 'null', 'continuous' => false, 'sound' => false])
 
 <div
     x-data="barcodeScanner({
+        continuous: {{ $continuous ? 'true' : 'false' }},
+        sound: {{ $sound ? 'true' : 'false' }},
         onScan: {{ $onScan }}
     })"
 >
@@ -92,6 +94,19 @@
                     class="absolute bottom-0 left-0 right-0 z-10 rounded-md bg-amber-50 p-3 text-sm text-amber-800"
                 >
                     <p>No se detectó ningún código. Asegurate de que el código de barras esté bien iluminado y centrado en el recuadro.</p>
+                </div>
+
+                {{-- Success flash (continuous mode auto-add confirmation, ~300 ms) --}}
+                <div
+                    x-show="flash"
+                    x-cloak
+                    class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-emerald-500/30"
+                >
+                    <span class="flex size-16 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                    </span>
                 </div>
             </div>
         </div>

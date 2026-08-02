@@ -7,10 +7,18 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 
 const SCAN_TIMEOUT_MS = 10_000;
 const SCANNER_ID = 'barcode-scanner-reader';
+const COOLDOWN_MS = 1_000; // freeze camera after a successful add (design D2)
+const DEDUP_MS = 1_500;    // swallow duplicate decodes of the same value (design D2)
+const FLASH_MS = 300;      // success flash duration in continuous mode (design D5)
 
 export function barcodeScanner(options = {}) {
+  const continuous = options.continuous === true;
+  const sound = options.sound === true;
+
   let html5QrCode = null;
   let timeoutTimer = null;
+  let cooldownTimer = null;
+  let flashTimer = null;
 
   return {
     // --- Lifecycle ---
@@ -33,18 +41,41 @@ export function barcodeScanner(options = {}) {
     scanning: false,
     error: null,
     timeoutHint: false,
+    flash: false,          // success flash overlay (design D5)
     cameraAvailable: null, // null=unknown, true=available, false=no camera
     _starting: false,      // guard against duplicate startScanner calls
+    _lastDecoded: null,    // { value, at } — dedup lock state (design D2)
 
     // --- Actions ---
 
     startScanner() {
       if (this._starting) return;
       this._starting = true;
+      this._lastDecoded = null;
       this.open = true;
       this.scanning = false;
       this.error = null;
       this.timeoutHint = false;
+      this.flash = false;
+
+      // Create/resume the AudioContext inside the user gesture (button click)
+      // so iOS Safari allows the beep later; resume() is repeated defensively
+      // before each beep (design D4).
+      if (sound && !this._audioCtx) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this._audioCtx = new AudioCtx();
+        } catch (_) {
+          // Audio must never break scanning
+        }
+      }
+      if (this._audioCtx?.state === 'suspended') {
+        try {
+          this._audioCtx.resume();
+        } catch (_) {
+          // Audio must never break scanning
+        }
+      }
 
       this.$nextTick(() => this._initCamera());
     },
@@ -52,24 +83,126 @@ export function barcodeScanner(options = {}) {
     stopScanner() {
       this._starting = false;
       this._cleanup();
+      this._lastDecoded = null;
       this.open = false;
       this.scanning = false;
       this.error = null;
       this.timeoutHint = false;
+      this.flash = false;
     },
 
     handleScan(text) {
       this._starting = false;
-      this._stopCamera();
-      this.open = false;
-      this.scanning = false;
       this.timeoutHint = false;
-      if (typeof options.onScan === 'function') {
-        options.onScan(text);
+
+      // Dedup lock runs BEFORE onScan on every decode — it also swallows the
+      // re-fire that happens ~100ms after resume() with a still-held barcode.
+      if (this._isDuplicate(text)) return;
+
+      this._lastDecoded = { value: text, at: Date.now() };
+
+      const ok = typeof options.onScan === 'function'
+        ? options.onScan(text) === true
+        : false;
+
+      // Beep only on successful add/fill (design D1/D4)
+      if (ok && sound) this._playBeep();
+
+      // Form mode (continuous=false): close after decode (unchanged behavior).
+      if (!continuous) {
+        this._stopCamera();
+        this.open = false;
+        this.scanning = false;
+        return;
+      }
+
+      // Continuous mode: success → flash + pause/resume cooldown keeping the
+      // camera alive; non-match → keep scanning, no beep, no flash.
+      if (ok) {
+        this._showFlash();
+        this._beginCooldown();
+        this._startTimeoutTimer();
       }
     },
 
     // --- Internal helpers ---
+
+    _isDuplicate(text) {
+      if (!this._lastDecoded || this._lastDecoded.value !== text) return false;
+      return Date.now() - this._lastDecoded.at < DEDUP_MS;
+    },
+
+    _beginCooldown() {
+      this._clearCooldownTimer();
+      if (html5QrCode) {
+        try {
+          html5QrCode.pause(true);
+        } catch (_) {
+          // pause() throws when not strictly scanning — safe to ignore
+        }
+        try {
+          // Neutralize the library's dark English "Scanner paused" overlay
+          // (showPausedState() reveals it on pause()).
+          if (html5QrCode.scannerPausedUiElement) {
+            html5QrCode.scannerPausedUiElement.style.display = 'none';
+          }
+        } catch (_) {
+          // Cosmetic only — scanning must never break here
+        }
+      }
+      cooldownTimer = setTimeout(() => {
+        cooldownTimer = null;
+        if (html5QrCode) {
+          try {
+            html5QrCode.resume();
+          } catch (_) {
+            // resume() throws when not paused (e.g. teardown) — safe to ignore
+          }
+        }
+      }, COOLDOWN_MS);
+    },
+
+    _clearCooldownTimer() {
+      if (cooldownTimer) {
+        clearTimeout(cooldownTimer);
+        cooldownTimer = null;
+      }
+    },
+
+    _playBeep() {
+      if (!this._audioCtx) return;
+      try {
+        // iOS Safari may suspend the context after creation — resume first
+        if (this._audioCtx.state === 'suspended') this._audioCtx.resume();
+        const t0 = this._audioCtx.currentTime;
+        const osc = this._audioCtx.createOscillator();          // square, 1000 Hz
+        const gain = this._audioCtx.createGain();
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.3, t0 + 0.01); // fast attack
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12); // ~120 ms decay
+        osc.connect(gain).connect(this._audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.13);
+      } catch (_) {
+        // Audio must never break scanning
+      }
+    },
+
+    _showFlash() {
+      this.flash = true;
+      this._clearFlashTimer();
+      flashTimer = setTimeout(() => {
+        flashTimer = null;
+        this.flash = false;
+      }, FLASH_MS);
+    },
+
+    _clearFlashTimer() {
+      if (flashTimer) {
+        clearTimeout(flashTimer);
+        flashTimer = null;
+      }
+    },
 
     async _initCamera() {
       try {
@@ -159,6 +292,8 @@ export function barcodeScanner(options = {}) {
     _cleanup() {
       this._stopCamera();
       this._clearTimeoutTimer();
+      this._clearCooldownTimer();
+      this._clearFlashTimer();
     },
 
     _startTimeoutTimer() {

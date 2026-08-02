@@ -7,6 +7,8 @@ use Tests\TestCase;
 
 class BarcodeScannerTest extends TestCase
 {
+    private const SCANNER_JS = __DIR__.'/../../resources/js/barcode-scanner.js';
+
     // --- Task 1.2: Alpine.data component renders ---
 
     #[Test]
@@ -126,5 +128,82 @@ class BarcodeScannerTest extends TestCase
 
         $view->assertSee('x-cloak', false);
     }
-}
 
+    // --- Continuous + sound props (design D1/D2) ---
+
+    #[Test]
+    public function it_renders_continuous_and_sound_defaults_as_false(): void
+    {
+        $view = $this->blade('<x-barcode-scanner />');
+
+        $view->assertSee('continuous: false', false);
+        $view->assertSee('sound: false', false);
+    }
+
+    #[Test]
+    public function it_renders_continuous_and_sound_when_passed_true(): void
+    {
+        $view = $this->blade('<x-barcode-scanner :continuous="true" :sound="true" />');
+
+        $view->assertSee('continuous: true', false);
+        $view->assertSee('sound: true', false);
+    }
+
+    #[Test]
+    public function it_renders_success_flash_overlay(): void
+    {
+        $view = $this->blade('<x-barcode-scanner />');
+
+        $view->assertSee('x-show="flash"', false);
+    }
+
+    // --- Keep-alive cooldown + dedup symbols (design D2, task 2.1) ---
+
+    #[Test]
+    public function scanner_js_defines_cooldown_and_dedup_constants(): void
+    {
+        $js = file_get_contents(self::SCANNER_JS);
+
+        $this->assertStringContainsString(
+            'COOLDOWN_MS',
+            $js,
+            'barcode-scanner.js must define the cooldown duration constant'
+        );
+        $this->assertStringContainsString(
+            'DEDUP_MS',
+            $js,
+            'barcode-scanner.js must define the duplicate-decode lock duration'
+        );
+    }
+
+    #[Test]
+    public function scanner_js_uses_pause_and_resume_for_cooldown(): void
+    {
+        $js = file_get_contents(self::SCANNER_JS);
+
+        $this->assertStringContainsString(
+            'pause(true)',
+            $js,
+            'Cooldown must freeze the video and stop decodes via pause(true)'
+        );
+        $this->assertStringContainsString(
+            'resume()',
+            $js,
+            'Cooldown must resume scanning after the cooldown period'
+        );
+    }
+
+    // --- Success beep via Web Audio (design D4, task 3.2) ---
+
+    #[Test]
+    public function scanner_js_synthesizes_success_beep_with_web_audio(): void
+    {
+        $js = file_get_contents(self::SCANNER_JS);
+
+        $this->assertStringContainsString(
+            'createOscillator',
+            $js,
+            'barcode-scanner.js must synthesize the beep with an OscillatorNode'
+        );
+    }
+}
